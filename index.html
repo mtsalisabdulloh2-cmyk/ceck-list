@@ -57,6 +57,12 @@
         table.rekap-table thead { background: #e74c3c; color: white; position: sticky; top: 0; z-index: 10; }
         table.rekap-table th, table.rekap-table td { padding: 10px; border: 1px solid #e0e0e0; font-size: 14px; }
         table.rekap-table tbody tr:hover { background: #fff5f5; }
+
+        /* Table untuk Sempurna */
+        table.sempurna-table { width: 100%; border-collapse: collapse; }
+        table.sempurna-table thead { background: #27ae60; color: white; position: sticky; top: 0; z-index: 10; }
+        table.sempurna-table th, table.sempurna-table td { padding: 10px; border: 1px solid #e0e0e0; font-size: 14px; }
+        table.sempurna-table tbody tr:hover { background: #f0fff4; }
         
         /* Sticky Columns for Attendance Table */
         .no-kolom { position: sticky; left: 0; z-index: 5; background: white; width: 50px; min-width: 50px; }
@@ -94,6 +100,7 @@
         .switch input:checked + .slider:before { transform: translateX(22px); }
         #switchHide:checked + .slider { background: #f39c12; }
         #switchRekapHide:checked + .slider { background: #f39c12; }
+        #switchSempurnaHide:checked + .slider { background: #f39c12; }
         
         .stats { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; align-items: center; }
         .stat-item { background: #f0f2ff; padding: 8px 15px; border-radius: 8px; font-size: 14px; color: #555; }
@@ -145,6 +152,32 @@
         .rekap-badge:active { transform: scale(0.95); }
         .rekap-badge.disabled { cursor: not-allowed; opacity: 0.6; }
         .rekap-badge.disabled:hover { background: #ffebee; transform: none; }
+
+        /* Badge untuk panel Sempurna */
+        .sempurna-badge-v { 
+            background: #fffde7; color: #f57f17; padding: 4px 8px; border-radius: 6px; 
+            margin-right: 6px; margin-bottom: 4px; display: inline-block; 
+            border: 1px solid #fff59d; font-weight: 600; cursor: pointer; 
+            transition: all 0.2s; user-select: none;
+        }
+        .sempurna-badge-v:hover { background: #fff59d; transform: scale(1.05); }
+        .sempurna-badge-v:active { transform: scale(0.95); }
+        .sempurna-badge-v.disabled { cursor: not-allowed; opacity: 0.6; }
+        .sempurna-badge-v.disabled:hover { background: #fffde7; transform: none; }
+
+        .sempurna-badge-empty { 
+            background: #f5f5f5; color: #757575; padding: 4px 8px; border-radius: 6px; 
+            margin-right: 6px; margin-bottom: 4px; display: inline-block; 
+            border: 1px solid #e0e0e0; font-weight: 600; cursor: pointer; 
+            transition: all 0.2s; user-select: none;
+        }
+        .sempurna-badge-empty:hover { background: #e0e0e0; transform: scale(1.05); }
+        .sempurna-badge-empty:active { transform: scale(0.95); }
+        .sempurna-badge-empty.disabled { cursor: not-allowed; opacity: 0.6; }
+        .sempurna-badge-empty.disabled:hover { background: #f5f5f5; transform: none; }
+
+        .sempurna-count { font-size: 18px; font-weight: bold; color: #27ae60; margin-right: 5px; }
+        .sempurna-empty-count { font-size: 16px; font-weight: bold; color: #757575; margin-right: 5px; }
     </style>
 </head>
 <body>
@@ -156,6 +189,7 @@
             <div class="tab" onclick="switchTab('mapel')">📖 Mata Pelajaran</div>
             <div class="tab" onclick="switchTab('absensi')">📋 Panel Absensi</div>
             <div class="tab" onclick="switchTab('rekap'); renderRekap()">⚠️ Rekap Siswa X</div>
+            <div class="tab" onclick="switchTab('sempurna'); renderSempurna()">✅ Hadir Sempurna</div>
         </div>
 
         <!-- TAB 1: DATA SISWA -->
@@ -185,7 +219,7 @@
                 <div id="uploadStatusSiswa" style="margin-top: 10px;"></div>
             </div>
 
-            <!-- BARU: PANEL HAPUS MASSAL -->
+            <!-- PANEL HAPUS MASSAL -->
             <div class="card" style="border-left: 5px solid #e74c3c;">
                 <h2 style="color: #e74c3c; border-bottom-color: #e74c3c;">🗑️ Hapus Data Massal (Nama / Kelas)</h2>
                 <div class="hint-box" style="background: #ffebee; border-left-color: #e74c3c; color: #c62828;">
@@ -193,7 +227,6 @@
                 </div>
                 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                    <!-- Hapus Berdasarkan Nama -->
                     <div>
                         <div class="form-group">
                             <label>Hapus Berdasarkan Nama</label>
@@ -205,7 +238,6 @@
                         </div>
                     </div>
 
-                    <!-- Hapus Berdasarkan Kelas -->
                     <div>
                         <div class="form-group">
                             <label>Hapus Seluruh Kelas</label>
@@ -400,6 +432,44 @@
             </div>
         </div>
 
+        <!-- TAB 5: HADIR SEMPURNA (BARU) -->
+        <div id="tab-sempurna" class="tab-content">
+            <div class="card">
+                <h2 style="color:#27ae60; border-bottom-color:#27ae60;">✅ Daftar Siswa Hadir Sempurna</h2>
+                <div class="hint-box" style="background:#f0fff4; border-left-color:#27ae60; color:#1e7e34;">
+                    💡 Panel ini menampilkan siswa yang <strong>tidak memiliki nilai X sama sekali</strong> di semua mata pelajaran.
+                    Badge kuning menunjukkan mapel yang sudah diisi <b>V</b>, dan badge abu-abu menunjukkan mapel yang masih kosong.
+                    <br><small>Klik badge mapel untuk mengubah status (mode edit harus aktif).</small>
+                </div>
+
+                <div class="filter-bar">
+                    <input type="text" id="searchSempurna" placeholder="🔍 Cari Nama Siswa atau Kelas..." oninput="renderSempurna()" style="padding:8px; border:1px solid #ccc; border-radius:4px; flex:1; min-width:200px;">
+                    <select id="filterKelasSempurna" onchange="renderSempurna()" style="padding:8px; border:1px solid #ccc; border-radius:4px; min-width:140px;">
+                        <option value="all">Semua Kelas</option>
+                    </select>
+                    <button class="btn btn-info" id="btnMapelFilterSempurna" onclick="openMapelFilter()" style="padding:8px 14px;">📚 Filter Mapel (Semua)</button>
+                </div>
+
+                <div class="stats" id="statsSempurna"></div>
+                
+                <div class="table-wrapper">
+                    <table class="sempurna-table" id="tabelSempurnaFull">
+                        <thead>
+                            <tr>
+                                <th style="width:50px;">No</th>
+                                <th style="text-align:left;">Nama Siswa</th>
+                                <th style="text-align:left;">Kelas</th>
+                                <th style="text-align:center; width:100px;">Total V</th>
+                                <th style="text-align:center; width:120px;">Belum Diisi</th>
+                                <th style="text-align:left;">Rincian Mata Pelajaran</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelSempurna"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- MODAL DOWNLOAD -->
@@ -522,6 +592,8 @@
         let bulkFillKode = null;
         let rekapEditEnabled = true;
         let rekapHideList = false;
+        let sempurnaEditEnabled = true;
+        let sempurnaHideList = false;
 
         function cacheLocal() {
             localStorage.setItem('dataSiswa', JSON.stringify(dataSiswa));
@@ -533,7 +605,7 @@
             renderSiswa(); 
             renderMapel(); 
             updateKelasDropdowns(); 
-            updateHapusKelasDropdown(); // BARU: Inisialisasi dropdown hapus kelas
+            updateHapusKelasDropdown();
             renderAbsensi(); 
             toggleKelasInput();
             document.querySelectorAll('.modal-overlay').forEach(overlay => {
@@ -547,17 +619,18 @@
         function switchTab(tabId) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            const tabs = ['siswa', 'mapel', 'absensi', 'rekap'];
+            const tabs = ['siswa', 'mapel', 'absensi', 'rekap', 'sempurna'];
             document.querySelectorAll('.tab')[tabs.indexOf(tabId)].classList.add('active');
             document.getElementById('tab-' + tabId).classList.add('active');
             if(tabId === 'absensi') renderAbsensi();
             if(tabId === 'rekap') renderRekap();
+            if(tabId === 'sempurna') renderSempurna();
         }
 
         function saveData() { 
             cacheLocal(); 
             updateKelasDropdowns(); 
-            updateHapusKelasDropdown(); // BARU: Update dropdown hapus kelas saat data disimpan
+            updateHapusKelasDropdown();
         }
 
         function updateKelasDropdowns() {
@@ -565,8 +638,9 @@
             const opts = uniqueKelas.map(k => `<option value="${k}">${k}</option>`).join('');
             document.getElementById('listKelas').innerHTML = uniqueKelas.map(k => `<option value="${k}">`).join('');
             
-            ['filterKelas', 'filterKelasSiswa', 'filterKelasRekap'].forEach(id => {
+            ['filterKelas', 'filterKelasSiswa', 'filterKelasRekap', 'filterKelasSempurna'].forEach(id => {
                 const sel = document.getElementById(id);
+                if (!sel) return;
                 const curr = sel.value;
                 sel.innerHTML = '<option value="all">Semua Kelas</option>' + opts;
                 sel.value = curr || 'all';
@@ -575,7 +649,6 @@
             modalSel.innerHTML = '<option value="">-- Pilih Kelas --</option>' + opts;
         }
 
-        // BARU: Fungsi untuk mengupdate dropdown khusus hapus kelas
         function updateHapusKelasDropdown() {
             const uniqueKelas = [...new Set(dataSiswa.map(s => s.kelas))].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
             const select = document.getElementById('hapusKelasSelect');
@@ -686,11 +759,10 @@
                 cleanupAttendanceByNama(dataSiswa[index].nama);
                 selectedSiswa.delete(siswaKey(dataSiswa[index]));
                 dataSiswa.splice(index, 1);
-                saveData(); renderSiswa(); renderAbsensi(); renderRekap();
+                saveData(); renderSiswa(); renderAbsensi(); renderRekap(); renderSempurna();
             }
         }
 
-        // ===== BARU: FUNGSI HAPUS MASSAL =====
         function hapusMassalBerdasarkanNama() {
             const namaInput = document.getElementById('hapusNamaInput').value.trim();
             if (!namaInput) { 
@@ -718,6 +790,7 @@
             renderSiswa();
             renderAbsensi();
             renderRekap();
+            renderSempurna();
             updateHapusKelasDropdown();
             
             document.getElementById('hapusNamaInput').value = '';
@@ -750,6 +823,7 @@
             renderSiswa();
             renderAbsensi();
             renderRekap();
+            renderSempurna();
             updateHapusKelasDropdown();
             
             document.getElementById('hapusKelasSelect').value = '';
@@ -764,13 +838,13 @@
                 return true;
             });
             selectedSiswa.clear();
-            saveData(); renderSiswa(); renderAbsensi(); renderRekap();
+            saveData(); renderSiswa(); renderAbsensi(); renderRekap(); renderSempurna();
         }
         function hapusSemuaSiswa() {
             if (dataSiswa.length === 0) { alert('Tidak ada data siswa.'); return; }
             if (!confirm(`HAPUS SEMUA ${dataSiswa.length} siswa? Tindakan ini tidak bisa dibatalkan!`)) return;
             dataSiswa = []; attendanceState = {}; selectedSiswa.clear();
-            saveData(); renderSiswa(); renderAbsensi(); renderRekap();
+            saveData(); renderSiswa(); renderAbsensi(); renderRekap(); renderSempurna();
         }
 
         function openEditSiswa(index) {
@@ -803,7 +877,7 @@
             if (selectedSiswa.has(oldKey)) { selectedSiswa.delete(oldKey); selectedSiswa.add(newKey); }
 
             dataSiswa[editSiswaIndex] = { nama: newNama, kelas: newKelas };
-            saveData(); renderSiswa(); renderAbsensi(); renderRekap(); closeEditSiswa();
+            saveData(); renderSiswa(); renderAbsensi(); renderRekap(); renderSempurna(); closeEditSiswa();
         }
 
         // ===== UPLOAD EXCEL SISWA =====
@@ -858,7 +932,7 @@
                         dataMapel.push({ nama: nama, kode: kode, semuaKelas: true, kelas: [] });
                         countAdded++;
                     }
-                    saveData(); renderMapel(); renderAbsensi(); renderRekap(); e.target.value = '';
+                    saveData(); renderMapel(); renderAbsensi(); renderRekap(); renderSempurna(); e.target.value = '';
                     showAlert('alertMapel', `✅ Berhasil menambah ${countAdded} mata pelajaran. (${countSkipped} dilewati)`, 'success');
                 } catch (error) {
                     showAlert('alertMapel', '❌ Gagal membaca file!', 'error');
@@ -922,7 +996,7 @@
                         });
                     }
 
-                    saveData(); renderSiswa(); renderMapel(); renderAbsensi(); renderRekap(); e.target.value = '';
+                    saveData(); renderSiswa(); renderMapel(); renderAbsensi(); renderRekap(); renderSempurna(); e.target.value = '';
                     
                     let msg = `<p style="color: #27ae60; font-weight: 600;">✅ Proses Selesai! <strong>${successCount}</strong> data absensi diperbarui.</p>`;
                     if(addedStudentCount > 0) msg += `<p style="color: #3498db; font-size:13px;">ℹ️ <strong>${addedStudentCount}</strong> siswa baru ditambahkan otomatis.</p>`;
@@ -964,7 +1038,7 @@
             
             let targetKelas = semua ? [] : rawKelas.split(',').map(k => k.trim().toUpperCase()).filter(k => k);
             dataMapel.push({ nama: finalNama, kode: finalKode, semuaKelas: semua, kelas: targetKelas });
-            saveData(); renderMapel(); renderAbsensi(); renderRekap(); e.target.reset();
+            saveData(); renderMapel(); renderAbsensi(); renderRekap(); renderSempurna(); e.target.reset();
             showAlert('alertMapel', `✅ Mapel "${finalNama}" (${finalKode}) berhasil disimpan!`, 'success');
         });
 
@@ -990,7 +1064,7 @@
                 const kodeMapel = dataMapel[index].kode;
                 Object.keys(attendanceState).forEach(key => { if(key.endsWith(`|${kodeMapel}`)) delete attendanceState[key]; });
                 dataMapel.splice(index, 1);
-                saveData(); renderMapel(); renderAbsensi(); renderRekap();
+                saveData(); renderMapel(); renderAbsensi(); renderRekap(); renderSempurna();
             }
         }
         function openEditMapel(index) {
@@ -1032,7 +1106,7 @@
             }
             let targetKelas = semua ? [] : rawKelas.split(',').map(k => k.trim().toUpperCase()).filter(k => k);
             dataMapel[editMapelIndex] = { nama: finalNama, kode: finalKode, semuaKelas: semua, kelas: targetKelas };
-            saveData(); renderMapel(); renderAbsensi(); renderRekap(); closeEditMapel();
+            saveData(); renderMapel(); renderAbsensi(); renderRekap(); renderSempurna(); closeEditMapel();
         }
 
         // ===== FILTER & ABSENSI =====
@@ -1043,6 +1117,8 @@
             const html = mapelFilter === null ? '📚 Pilih Mapel (Semua)' : `📚 Filter Mapel (${mapelFilter.size}/${dataMapel.length})`;
             document.getElementById('btnMapelFilter').innerHTML = html;
             document.getElementById('btnMapelFilterRekap').innerHTML = html;
+            const btnSempurna = document.getElementById('btnMapelFilterSempurna');
+            if (btnSempurna) btnSempurna.innerHTML = html;
         }
         function openMapelFilter() {
             if (dataMapel.length === 0) { alert('Belum ada mata pelajaran.'); return; }
@@ -1073,7 +1149,7 @@
         function applyMapelFilter() {
             const checkedIdx = Array.from(document.querySelectorAll('.mapel-filter-cb:checked')).map(cb => parseInt(cb.value));
             mapelFilter = checkedIdx.length === dataMapel.length ? null : new Set(checkedIdx.map(i => dataMapel[i].kode));
-            closeMapelFilter(); renderAbsensi(); renderRekap();
+            closeMapelFilter(); renderAbsensi(); renderRekap(); renderSempurna();
         }
         function closeMapelFilter() { document.getElementById('mapelFilterModal').classList.remove('active'); }
         function resetFilter() {
@@ -1087,6 +1163,8 @@
         function toggleHideList(cb) { hideList = cb.checked; renderAbsensi(); }
         function toggleRekapEdit(cb) { rekapEditEnabled = cb.checked; renderRekap(); }
         function toggleRekapHide(cb) { rekapHideList = cb.checked; renderRekap(); }
+        function toggleSempurnaEdit(cb) { sempurnaEditEnabled = cb.checked; renderSempurna(); }
+        function toggleSempurnaHide(cb) { sempurnaHideList = cb.checked; renderSempurna(); }
 
         function startHeaderPress(kode) {
             cancelHeaderPress();
@@ -1109,7 +1187,7 @@
                 const key = `${s.nama}|${bulkFillKode}`;
                 if (val === '') delete attendanceState[key]; else attendanceState[key] = val;
             });
-            saveData(); renderAbsensi(); renderRekap(); closeBulkFill();
+            saveData(); renderAbsensi(); renderRekap(); renderSempurna(); closeBulkFill();
         }
         function closeBulkFill() { document.getElementById('bulkFillModal').classList.remove('active'); bulkFillKode = null; }
 
@@ -1121,7 +1199,7 @@
             let nextVal = currentVal === "" ? "X" : (currentVal === "X" ? "V" : "");
             attendanceState[key] = nextVal === "" ? undefined : nextVal;
             if(nextVal === "") delete attendanceState[key];
-            saveData(); renderAbsensi(); renderRekap();
+            saveData(); renderAbsensi(); renderRekap(); renderSempurna();
         }
         function getFilteredSiswaForAbsensi() {
             const search = document.getElementById('searchNama').value.toLowerCase();
@@ -1188,7 +1266,7 @@
             let currentVal = attendanceState[key] || "";
             let nextVal = currentVal === "X" ? "V" : (currentVal === "V" ? "" : "X");
             if (nextVal === "") delete attendanceState[key]; else attendanceState[key] = nextVal;
-            saveData(); renderRekap(); renderAbsensi();
+            saveData(); renderRekap(); renderAbsensi(); renderSempurna();
         }
         function renderRekap() {
             const tbody = document.getElementById('tabelRekap');
@@ -1232,6 +1310,105 @@
                     <td style="font-weight:600;">${item.nama}</td>
                     <td><span class="badge">${item.kelas}</span></td>
                     <td style="text-align:center;"><span class="rekap-count">${item.countX}</span> Kali</td>
+                    <td><div class="rekap-list">${badgesHtml}</div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ===== HADIR SEMPURNA (BARU) =====
+        function cycleAttendanceFromSempurna(nama, kode) {
+            if (!sempurnaEditEnabled) return;
+            const key = `${nama}|${kode}`;
+            let currentVal = attendanceState[key] || "";
+            // Siklus: kosong -> V -> kosong (karena di sini siswa sempurna)
+            let nextVal = currentVal === "V" ? "" : "V";
+            if (nextVal === "") delete attendanceState[key]; else attendanceState[key] = nextVal;
+            saveData(); renderSempurna(); renderAbsensi(); renderRekap();
+        }
+
+        function renderSempurna() {
+            updateMapelFilterButton();
+            const tbody = document.getElementById('tabelSempurna');
+            const searchRaw = document.getElementById('searchSempurna').value.toLowerCase();
+            const kelasVal = document.getElementById('filterKelasSempurna').value;
+            const visibleMapel = getVisibleMapel();
+            
+            let sempurnaData = [];
+            dataSiswa.forEach(s => {
+                if (kelasVal !== 'all' && s.kelas !== kelasVal) return;
+
+                let countX = 0, countV = 0, countEmpty = 0;
+                let mapelV = [], mapelEmpty = [];
+                
+                visibleMapel.forEach(m => {
+                    const val = attendanceState[`${s.nama}|${m.kode}`] || "";
+                    if (val === 'X') countX++;
+                    else if (val === 'V') { countV++; mapelV.push({ nama: m.nama, kode: m.kode }); }
+                    else { countEmpty++; mapelEmpty.push({ nama: m.nama, kode: m.kode }); }
+                });
+
+                // Hanya tampilkan yang TIDAK memiliki X sama sekali
+                if (countX === 0) {
+                    sempurnaData.push({ 
+                        ...s, 
+                        countV: countV, 
+                        countEmpty: countEmpty, 
+                        listV: mapelV, 
+                        listEmpty: mapelEmpty 
+                    });
+                }
+            });
+
+            let filteredSempurna = sempurnaData.filter(item => 
+                item.nama.toLowerCase().includes(searchRaw) || item.kelas.toLowerCase().includes(searchRaw)
+            ).sort(sortByKelasThenNama);
+
+            const totalMapel = visibleMapel.length;
+            const allPerfect = filteredSempurna.filter(item => item.countEmpty === 0).length;
+            const withSomeEmpty = filteredSempurna.length - allPerfect;
+
+            document.getElementById('statsSempurna').innerHTML = `
+                <div class="stat-item" style="background:#f0fff4; color:#1e7e34;">✅ Total Sempurna: <strong>${filteredSempurna.length}</strong></div>
+                <div class="stat-item" style="background:#e8f5e9; color:#2e7d32;">🎯 Full V: <strong>${allPerfect}</strong></div>
+                <div class="stat-item" style="background:#f5f5f5; color:#616161;">⏳ Belum Lengkap: <strong>${withSomeEmpty}</strong></div>
+                <div class="switch-wrap"><label class="switch"><input type="checkbox" ${sempurnaEditEnabled ? 'checked' : ''} onchange="toggleSempurnaEdit(this)"><span class="slider"></span></label><span>✏️ Edit</span></div>
+                <div class="switch-wrap"><label class="switch"><input type="checkbox" ${sempurnaHideList ? 'checked' : ''} onchange="toggleSempurnaHide(this)"><span class="slider"></span></label><span>🙈 Sembunyikan</span></div>
+            `;
+
+            if (sempurnaHideList && searchRaw.trim() === '') {
+                tbody.innerHTML = `<tr><td colspan="6" style="padding:30px; text-align:center; color:#999;">🔒 Daftar tersembunyi.</td></tr>`; 
+                return;
+            }
+            if (filteredSempurna.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center; color:#c62828;">ℹ️ Tidak ada siswa sempurna (semua siswa memiliki minimal satu X).</td></tr>'; 
+                return;
+            }
+
+            tbody.innerHTML = filteredSempurna.map((item, idx) => {
+                const vBadgeClass = sempurnaEditEnabled ? 'sempurna-badge-v' : 'sempurna-badge-v disabled';
+                const emptyBadgeClass = sempurnaEditEnabled ? 'sempurna-badge-empty' : 'sempurna-badge-empty disabled';
+                
+                let badgesHtml = '';
+                if (item.listV.length > 0) {
+                    badgesHtml += item.listV.map(m => 
+                        `<span class="${vBadgeClass}" onclick="cycleAttendanceFromSempurna('${item.nama.replace(/'/g, "\\'")}', '${m.kode.replace(/'/g, "\\'")}')">${m.nama} (V) ✓</span>`
+                    ).join('');
+                }
+                if (item.listEmpty.length > 0) {
+                    badgesHtml += item.listEmpty.map(m => 
+                        `<span class="${emptyBadgeClass}" onclick="cycleAttendanceFromSempurna('${item.nama.replace(/'/g, "\\'")}', '${m.kode.replace(/'/g, "\\'")}')">${m.nama} (—) </span>`
+                    ).join('');
+                }
+                if (badgesHtml === '') {
+                    badgesHtml = '<span style="color:#999; font-style:italic;">Tidak ada mata pelajaran yang ditampilkan</span>';
+                }
+                
+                return `<tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td style="font-weight:600;">${item.nama}</td>
+                    <td><span class="badge">${item.kelas}</span></td>
+                    <td style="text-align:center;"><span class="sempurna-count">${item.countV}</span> / ${totalMapel}</td>
+                    <td style="text-align:center;"><span class="sempurna-empty-count">${item.countEmpty}</span></td>
                     <td><div class="rekap-list">${badgesHtml}</div></td>
                 </tr>`;
             }).join('');
